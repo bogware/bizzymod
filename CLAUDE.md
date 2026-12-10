@@ -11,9 +11,14 @@ its own; shared plugins are copied into each server rather than factored out.
 
 - `servers/campaign/` — the coop Campaign server (production-hardened).
 - `servers/bizzymod/` — Bizzy's Dugout, competitive realism-versus (confoglcompmod).
-- `servers/moonland/` — Bizzy's Moonland. An **upstream-overlay** server: content
-  comes from the public BizzyMoon repo at a pinned commit; this dir holds only
-  local overrides. Built by `.deploy/moonland/build.sh`, NOT by `deploy.yml`.
+- `servers/deathtrap/` — Bizzy's Deathtrap: Campaign rebuilt as Realism on Expert
+  with scarce supplies, one incap, and the `l4d2_deathtrap_director` plugin
+  (scenario per round, escalation, adaptive pressure, mercy). Plugins load from
+  `cfg/deathtrap.cfg`; director knobs are `deathtrap_*` cvars.
+- `servers/moonland/` — Bizzy's Moonland, **parked 2026-12-10** (its prod slot went
+  to Deathtrap). An **upstream-overlay** server: content comes from the public
+  BizzyMoon repo at a pinned commit; this dir holds only local overrides. Built by
+  `.deploy/moonland/build.sh`, NOT by `deploy.yml`.
 - `servers/vanilla/` (Flat's Hole), `servers/zonemod/` (Bizzy's ZoneMod) —
   **decommissioned 2026-11-25**; kept for reference, not running.
 - `servers/competitive/` — scaffold (README only).

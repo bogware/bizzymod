@@ -5,7 +5,12 @@ Moon's realism playmodes (Moon Mod, numbersmod, bizzymod) from the public
 SirPlease zonemod v1.0.0 base as the rest of the fleet. 60-tick, up to 31 players.
 Replaced Flat's Hole and Bizzy's ZoneMod on 2026-11-25.
 
-Placement: the prod host, game port **27017/udp**.
+> **Parked 2026-12-10.** Moonland was stopped and its autostart removed; its slot
+> (prod 27017) now runs [Bizzy's Deathtrap](../deathtrap/). The install, its init
+> script and this build pipeline are kept. To bring it back: set `GAME_PORT` in
+> `deploy.env` to a free port, then run `.deploy/moonland/build.sh` (see Deploying).
+
+Placement when it was live: the prod host, game port 27017/udp.
 
 ## How it is built: an upstream overlay
 
