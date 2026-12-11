@@ -167,6 +167,14 @@ enum
 
 
 // ================================================================ setup
+bool g_bLate;
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	g_bLate = late;
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	BuildScenarios();
@@ -177,7 +185,7 @@ public void OnPluginStart()
 	g_cvForce         = CreateConVar("deathtrap_force_scenario", "-1", "Force a scenario index every round (-1 = random). For testing.", FCVAR_NONE, true, -1.0, true, float(SCENARIO_COUNT - 1));
 
 	g_cvCommonBase    = CreateConVar("deathtrap_common_base", "60", "Base common-infected limit for 4 survivors before scenario/escalation multipliers.", FCVAR_NONE, true, 10.0);
-	g_cvCommonCap     = CreateConVar("deathtrap_common_cap", "120", "Hard ceiling for live common infected (set from load testing).", FCVAR_NONE, true, 30.0, true, 300.0);
+	g_cvCommonCap     = CreateConVar("deathtrap_common_cap", "150", "Hard ceiling for live common infected (set from load testing).", FCVAR_NONE, true, 30.0, true, 300.0);
 	g_cvMegaBase      = CreateConVar("deathtrap_megamob_base", "80", "Base mega-mob (panic/crescendo horde) size.", FCVAR_NONE, true, 10.0);
 	g_cvMobBase       = CreateConVar("deathtrap_mob_base", "35", "Base natural-horde size.", FCVAR_NONE, true, 5.0);
 
@@ -236,9 +244,19 @@ public void OnPluginStart()
 	RegConsoleCmd("sm_deathtrap", Cmd_Status, "Show the current Deathtrap scenario and director state.");
 	RegAdminCmd("sm_dt_scenario", Cmd_Scenario, ADMFLAG_ROOT, "sm_dt_scenario <index|name> - switch the current round to a scenario (testing).");
 	RegAdminCmd("sm_dt_event", Cmd_Event, ADMFLAG_ROOT, "sm_dt_event <tank|witch|panic> - fire a director event now (testing).");
+	RegAdminCmd("sm_dt_addbots", Cmd_AddBots, ADMFLAG_ROOT, "sm_dt_addbots <count> - add survivor bots (load testing on an empty server).");
+	RegAdminCmd("sm_dt_loadtest", Cmd_LoadTest, ADMFLAG_ROOT, "sm_dt_loadtest <count> - spawn commons near the survivors, ignoring limits (load testing).");
 
 	CreateTimer(1.0, Timer_Tick, _, TIMER_REPEAT);
 	CreateTimer(10.0, Timer_Adapt, _, TIMER_REPEAT);
+
+	// Loaded mid-round (e.g. sm plugins reload): pick up the round in progress.
+	if (g_bLate)
+	{
+		GetCurrentMap(g_sMap, sizeof(g_sMap));
+		RollScenario();
+		g_bLeftSafe = L4D_HasAnySurvivorLeftSafeArea();
+	}
 }
 
 public void OnMapStart()
@@ -739,11 +757,12 @@ public Action Cmd_Status(int client, int args)
 	Scenario s;
 	s = g_Scenarios[g_iScenario];
 	ReplyToCommand(client, "[Deathtrap] %s - %s", s.name, s.tagline);
-	ReplyToCommand(client, "[Deathtrap] progress %d%%%s | pressure %+d%% | mercy %d%% (wipes here: %d)",
+	int press = RoundToNearest(g_fPressure * 100.0);
+	ReplyToCommand(client, "[Deathtrap] progress %d%%%s | pressure %s%d%% | mercy %d%% (wipes here: %d)",
 		RoundToNearest(g_fProgress * 100.0), g_bLastAct ? " (final act)" : "",
-		RoundToNearest(g_fPressure * 100.0), RoundToNearest(Mercy() * 100.0), g_iWipes);
-	ReplyToCommand(client, "[Deathtrap] horde x%.2f (limit %d) | specials %d | events %d/%d",
-		g_fCommonMult, ComputeInt(K_COMMON, 0), g_iSpecialsNow, g_iEventNext, g_iEventCount);
+		press >= 0 ? "+" : "", press, RoundToNearest(Mercy() * 100.0), g_iWipes);
+	ReplyToCommand(client, "[Deathtrap] horde x%.2f (target %d, live %d) | specials %d | events %d/%d",
+		g_fCommonMult, ComputeInt(K_COMMON, 0), CountCommons(), g_iSpecialsNow, g_iEventNext, g_iEventCount);
 	return Plugin_Handled;
 }
 
@@ -785,6 +804,52 @@ public Action Cmd_Event(int client, int args)
 	else if (StrEqual(arg, "panic", false)) DirectorEvent(EV_PANIC);
 	else ReplyToCommand(client, "Usage: sm_dt_event <tank|witch|panic>");
 	return Plugin_Handled;
+}
+
+public Action Cmd_AddBots(int client, int args)
+{
+	int count = args >= 1 ? GetCmdArgInt(1) : 4;
+	if (count < 1) count = 1;
+	if (count > 16) count = 16;
+	for (int i = 0; i < count; i++)
+		CheatCommand("sb_add");
+	ReplyToCommand(client, "[Deathtrap] Requested %d survivor bots.", count);
+	return Plugin_Handled;
+}
+
+public Action Cmd_LoadTest(int client, int args)
+{
+	int count = args >= 1 ? GetCmdArgInt(1) : 50;
+	if (count < 1) count = 1;
+	if (count > 300) count = 300;
+	int anchor = RandomAliveSurvivor();
+	if (anchor <= 0)
+	{
+		ReplyToCommand(client, "[Deathtrap] No living survivor to spawn around.");
+		return Plugin_Handled;
+	}
+	int made;
+	float pos[3];
+	for (int i = 0; i < count; i++)
+	{
+		if (!L4D_GetRandomPZSpawnPosition(anchor, 1, 5, pos)) continue;
+		int ent = CreateEntityByName("infected");
+		if (ent == -1) break;
+		TeleportEntity(ent, pos, NULL_VECTOR, NULL_VECTOR);
+		DispatchSpawn(ent);
+		ActivateEntity(ent);
+		made++;
+	}
+	ReplyToCommand(client, "[Deathtrap] Spawned %d commons (live now: %d).", made, CountCommons());
+	return Plugin_Handled;
+}
+
+int CountCommons()
+{
+	int c, ent = -1;
+	while ((ent = FindEntityByClassname(ent, "infected")) != -1)
+		c++;
+	return c;
 }
 
 void Dbg(const char[] fmt, any ...)
