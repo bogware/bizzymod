@@ -19,6 +19,7 @@ on:
           - vanilla
           - bizzymod
           - zonemod
+          - deathtrap
         # competitive gets added here once servers/competitive/ is populated.
         default: campaign
       environment:

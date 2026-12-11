@@ -45,7 +45,8 @@ Hostnames and matchmaking identity are applied at deploy time.
 |---|---|---|
 | **Bizzy's Dugout** — `servers/bizzymod/` | Realism-Versus (competitive) | The flagship. Full [`confoglcompmod`](https://github.com/SirPlease/L4D2-Competitive-Rework) matchmode — `!match` to vote among the full ruleset library. |
 | **Campaign** — `servers/campaign/` | Co-op (Expert) | Hardened coop workhorse. Single pinned plugin set, 100-tick, no matchmode framework. |
-| **Bizzy's Moonland** — `servers/moonland/` | Realism playmodes | Moon's [BizzyMoon](https://github.com/MoonL4D2/BizzyMoon) modes (Moon Mod, numbersmod, bizzymod), 60-tick. Built from that upstream repo at a pinned commit; this repo holds only the local overrides. |
+| **Bizzy's Deathtrap** — `servers/deathtrap/` | Realism (Expert, hardcore) | Campaign rebuilt to be brutal: scarce supplies, one incap, and a director that plays a different scenario every round. Up to 16 players. |
+| ~~Bizzy's Moonland~~ — `servers/moonland/` | Realism playmodes | **Parked 2026-12-10.** Built from Moon's BizzyMoon repo; the build pipeline is kept and can be re-run on a free port. |
 | **competitive** — `servers/competitive/` | — | Reserved scaffold. Nothing deploys from it yet. |
 | ~~Flat's Hole~~ — `servers/vanilla/` | Public Versus | **Decommissioned 2026-11-25.** Kept for reference; not running. |
 | ~~Bizzy's ZoneMod~~ — `servers/zonemod/` | ZoneMod (latest) | **Decommissioned 2026-11-25.** Kept for reference; not running. |
@@ -59,6 +60,9 @@ to players. See [Environments](#environments).
 
 A short log of notable changes for operators following the project.
 
+- **2026-12** — Added **Bizzy's Deathtrap**: Realism on Expert with scarce supplies,
+  one incap, and a scenario-driven, escalating, adaptive director
+  (`l4d2_deathtrap_director`). **Bizzy's Moonland** parked; its pipeline is kept.
 - **2026-11 (late)** — Added **Bizzy's Moonland**, built from the BizzyMoon repo with a
   repeatable manual build (`.deploy/moonland/build.sh`). Retired **Flat's Hole** and
   **Bizzy's ZoneMod**. RCON hardening across the fleet: brute-force bans
