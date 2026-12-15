@@ -605,6 +605,7 @@ public Action Command_Swap(client, args)
 		team = GetOppositeClientTeam(player_id);
 		teamPlacementArray[player_id] = team;
 		PrintToChatAll("[SM] %N has been swapped to the %s team.", player_id, L4D_TEAM_NAME(team));
+		LogAction(client, player_id, "\"%L\" swapped \"%L\" (to team \"%s\")", client, player_id, L4D_TEAM_NAME(team));
 	}
 
 	TryTeamPlacement();
@@ -649,6 +650,7 @@ public Action Command_SwapTo(client, args)
 		team = StringToInt(teamStr);
 		teamPlacementArray[player_id] = team;
 		PrintToChatAll("[SM] %N has been swapped to the %s team.", player_id, L4D_TEAM_NAME(team));
+		LogAction(client, player_id, "\"%L\" swapped \"%L\" (to team \"%s\")", client, player_id, L4D_TEAM_NAME(team));
 	}
 
 	TryTeamPlacement();
@@ -1828,6 +1830,7 @@ public Menu_SwapPanel(Handle menu, MenuAction:action, param1, param2) {
 		int team = GetOppositeClientTeam(player_id);
 		teamPlacementArray[player_id] = team;
 		PrintToChatAll("[SM] %N has been swapped to the %s team.", player_id, L4D_TEAM_NAME(team));
+		LogAction(client, player_id, "\"%L\" swapped \"%L\" (to team \"%s\")", client, player_id, L4D_TEAM_NAME(team));
 		TryTeamPlacementDelayed();
 
 		//redraw in like 0.5 seconds or so
